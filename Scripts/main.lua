@@ -73,7 +73,7 @@ local function OnClickButton()
     end
 
     effectConfig.effectType = nextEffect
-    userMods.SendSelfChatMessage(userMods.ToWString('SA: Оповещение: ' .. effects[nextEffect]), "notice")
+    userMods.SendSelfChatMessage(userMods.ToWString('Оповещение: ' .. effects[nextEffect]), "notice")
     SaveConfig()
     ShowEffectsForFewSeconds()
 end
@@ -90,7 +90,7 @@ local function OnRightClickButton()
 
     effectConfig.fade = nextFadeStep
     SmokeEffectTexture:SetFade(effectConfig.fade)
-    userMods.SendSelfChatMessage(userMods.ToWString('SA: Прозрачность затемнения: ' .. tostring(nextFadeStep)), "notice")
+    userMods.SendSelfChatMessage(userMods.ToWString('Прозрачность затемнения: ' .. tostring(nextFadeStep)), "notice")
     SaveConfig()
     ShowEffectsForFewSeconds()
 end
