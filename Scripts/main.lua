@@ -3,6 +3,7 @@ local triggerBuff = 'Густой дым'
 local SmokeAlertText, ChangeModeButton, SmokeEffectTexture
 
 local effectConfig = {}
+local activeSmokeBuffs = {}
 
 local addonName = common.GetAddonName()
 local testTimer = 2
@@ -155,24 +156,31 @@ local function OnEventBuffAdded(params)
         return
     end
 
-    local buffInfo = params.buffId and object.GetBuffInfo(params.buffId, false)
+    local buffId = params.buffId
+    local buffInfo = buffId and object.GetBuffInfo(buffId, false)
     local casterId = buffInfo and buffInfo.producer and buffInfo.producer.casterId
     if not casterId or not object.IsEnemy(casterId) then
         return
     end
 
+    activeSmokeBuffs[buffId] = true
     AlarmOn()
 end
 
 local function OnEventBuffRemoved(params)
-    if not params.buffName or userMods.FromWString(params.buffName) ~= triggerBuff then
+    local buffId = params.buffId
+    if not activeSmokeBuffs[buffId] then
         return
     end
 
-    AlarmOff()
+    activeSmokeBuffs[buffId] = nil
+    if next(activeSmokeBuffs) == nil then
+        AlarmOff()
+    end
 end
 
 local function OnEventAvatarCreated()
+    activeSmokeBuffs = {}
     PrepareTextures()
     SetConfigButton()
     LoadConfig()
