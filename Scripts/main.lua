@@ -1,7 +1,5 @@
 local triggerBuff = 'Густой дым'
 
-local wtChat
-local valuedText = common.CreateValuedText()
 local SmokeAlertText, ChangeModeButton, SmokeEffectTexture
 
 local effectConfig = {}
@@ -14,29 +12,8 @@ effects[1] = 'затемнение'
 effects[2] = 'текст'
 effects[3] = 'текст + затемнение'
 
-local function LogToChat(text)
-    if not wtChat then
-        wtChat = stateMainForm:GetChildUnchecked("ChatLog", false)
-        wtChat = wtChat:GetChildUnchecked("Container", true)
-        local formatVT = "<html fontname='AllodsFantasy' fontsize='14' shadow='1'><rs class='color'><r name='addonName'/><r name='text'/></rs></html>"
-        valuedText:SetFormat(userMods.ToWString(formatVT))
-    end
-
-    if wtChat and wtChat.PushFrontValuedText then
-        if not common.IsWString(text) then
-            text = userMods.ToWString(text)
-        end
-
-        valuedText:ClearValues()
-        valuedText:SetClassVal("color", "LogColorYellow")
-        valuedText:SetVal("text", text)
-        valuedText:SetVal("addonName", userMods.ToWString("SA: "))
-        wtChat:PushFrontValuedText(valuedText)
-    end
-end
-
 local function SaveConfig()
-    userMods.SetGlobalConfigSection(addonName, effectConfig)
+    SetConfig({ effectType = effectConfig.effectType, fade = effectConfig.fade })
 end
 
 local function PrepareTextures()
@@ -95,7 +72,7 @@ local function OnClickButton()
     end
 
     effectConfig.effectType = nextEffect
-    LogToChat('Оповещение: ' .. effects[nextEffect])
+    userMods.SendSelfChatMessage(userMods.ToWString('SA: Оповещение: ' .. effects[nextEffect]), "notice")
     SaveConfig()
     ShowEffectsForFewSeconds()
 end
@@ -112,7 +89,7 @@ local function OnRightClickButton()
 
     effectConfig.fade = nextFadeStep
     SmokeEffectTexture:SetFade(effectConfig.fade)
-    LogToChat('Прозрачность затемнения: ' .. tostring(nextFadeStep))
+    userMods.SendSelfChatMessage(userMods.ToWString('SA: Прозрачность затемнения: ' .. tostring(nextFadeStep)), "notice")
     SaveConfig()
     ShowEffectsForFewSeconds()
 end
@@ -136,7 +113,7 @@ end
 local function OnAoPanelStart()
     local SetVal = { val = userMods.ToWString("SA") }
     local params = { header = SetVal, ptype = "button", size = 35 }
-    userMods.SendEvent("AOPANEL_SEND_ADDON", {
+    common.SendEvent("AOPANEL_SEND_ADDON", {
         name = addonName, sysName = addonName, param = params
     })
 
@@ -174,16 +151,13 @@ local function LoadConfig()
 end
 
 local function OnEventBuffAdded(params)
-    if not (userMods.FromWString(params.buffName) == triggerBuff) then
+    if not params.buffName or userMods.FromWString(params.buffName) ~= triggerBuff then
         return
     end
 
-    local buffInfo = object.GetBuffInfo(params.buffId)
-    if buffInfo.producer.casterId == nil then
-        return
-    end
-
-    if not object.IsEnemy(buffInfo.producer.casterId) then
+    local buffInfo = params.buffId and object.GetBuffInfo(params.buffId, false)
+    local casterId = buffInfo and buffInfo.producer and buffInfo.producer.casterId
+    if not casterId or not object.IsEnemy(casterId) then
         return
     end
 
@@ -191,7 +165,7 @@ local function OnEventBuffAdded(params)
 end
 
 local function OnEventBuffRemoved(params)
-    if not (userMods.FromWString(params.buffName) == triggerBuff) then
+    if not params.buffName or userMods.FromWString(params.buffName) ~= triggerBuff then
         return
     end
 
